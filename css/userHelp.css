@@ -1,0 +1,42 @@
+/* Styles globaux pour la page de connexion secuforfsql */
+.secuforfsql-login-page {
+    background-color: #f9f9f9;
+    padding: 20px;
+    border-radius: 10px;
+    max-width: 600px;
+    margin: 0 auto;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    font-family: Arial, sans-serif;
+}
+
+/* Styles pour le message de connexion */
+.secuforfsql-login-message {
+    color: #333;
+    font-size: 16px;
+    line-height: 1.6;
+    text-align: center; /* Centrer le texte */
+}
+
+/* Style pour le nom du plugin secuforfsql */
+.secuforfsql-plugin-name {
+    font-weight: bold;
+    color: #2a9d8f; /* Couleur verte pour faire ressortir le nom du plugin */
+}
+
+/* Style pour le nom de la compagnie Secufor */
+.secuforfsql-company-name {
+    font-weight: bold;
+    color: #e76f51; /* Couleur orange pour la compagnie */
+}
+
+/* Style pour le lien de création de compte */
+.secuforfsql-create-account-link {
+    color: #0077cc; /* Bleu pour les liens */
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.secuforfsql-create-account-link:hover {
+    text-decoration: underline;
+    color: #005fa3; /* Couleur plus sombre au survol */
+}

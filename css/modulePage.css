@@ -1,0 +1,90 @@
+/* Conteneur du module */
+.secuforfsql_module_container {
+    background-color: #fff;
+    border: 1px solid #e1e1e1;
+    border-radius: 5px;
+    padding: 20px;
+    margin: 20px 20px 0 0;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+/* Titre du module */
+.secuforfsql_title {
+    font-size: 28px;
+    margin-bottom: 20px;
+    color: #2c3e50;
+    text-align: center; /* Centre le texte */
+}
+
+/* Gestion des données */
+.secuforfsql_manage_data {
+    margin-top: 20px;
+    padding: 15px;
+    border: 1px solid #e1e1e1;
+    border-radius: 5px;
+    background-color: #f9f9f9; /* Fond légèrement gris */
+}
+
+/* Sous-titre */
+.secuforfsql_manage_data h2 {
+    font-size: 22px;
+    margin-bottom: 15px;
+    color: #34495e;
+}
+
+/* Styles du formulaire */
+.secuforfsql_form {
+    display: flex;
+    flex-direction: column;
+}
+
+/* Étiquettes */
+.secuforfsql_form label {
+    font-size: 16px;
+    margin-bottom: 10px;
+}
+
+/* Notifications */
+.notice {
+    padding: 10px;
+    margin-bottom: 15px;
+    border-left: 4px solid;
+    border-radius: 3px;
+}
+
+.notice-error {
+    background-color: #fef1f1;
+    border-color: #f00;
+    color: #a00;
+}
+
+.notice-success {
+    background-color: #e1f7e1;
+    border-color: #3c763d;
+    color: #3c763d;
+}
+
+/* Bouton */
+.secuforfsql_button_save_module {
+    background-color: #0073aa;
+    color: #ffffff;
+    padding: 5px 10px; /* Réduit la taille du bouton */
+    border: none;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: background-color 0.3s ease, transform 0.2s ease;
+    margin-top: 10px; /* Ajoute un peu d'espace au-dessus du bouton */
+    width: auto; /* Laisse le bouton s'adapter au contenu */
+    max-width: 200px; /* Limite la largeur maximale du bouton */
+    display: inline-block; /* Empêche le bouton de s'étendre à toute la largeur */
+}
+
+.secuforfsql_button_save_module:hover {
+    background-color: #005177;
+    transform: scale(1.05);
+}
+
+.secuforfsql_button_save_module:active {
+    transform: scale(0.95);
+}
+

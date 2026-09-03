@@ -1,0 +1,149 @@
+/* Section principale */
+.secuforfsql_section {
+    background-color: #fff;
+    border: 1px solid #e1e1e1;
+    border-radius: 5px;
+    padding: 20px;
+    margin: 25px 0; /* Ajoute de l'espace en haut et en bas */
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1); /* Augmente l'ombre pour plus de profondeur */
+}
+
+/* Ajout d'un espacement spécifique pour la première section */
+.secuforfsql_section:first-of-type {
+    margin-top: 40px; /* Espace supplémentaire au-dessus de la première section */
+}
+
+/* Titres de section */
+.secuforfsql_section-title {
+    font-size: 24px;
+    margin-bottom: 15px;
+    color: #2c3e50;
+    border-bottom: 2px solid #0073aa; /* Ligne en bas pour mieux définir le titre */
+    padding-bottom: 10px; /* Espace sous le titre */
+}
+
+/* Formulaires */
+.secuforfsql_form {
+    display: flex;
+    flex-direction: column;
+}
+
+/* Autres styles restent inchangés */
+.secuforfsql_label {
+    margin-bottom: 10px;
+    font-size: 16px;
+}
+
+/* Checkboxes */
+.secuforfsql_checkbox {
+    margin-right: 10px;
+}
+
+/* Notifications */
+.secuforfsql_notice {
+    padding: 10px;
+    margin-bottom: 15px;
+    border-left: 4px solid;
+    border-radius: 3px;
+}
+
+/* Notifications d'erreur */
+.secuforfsql_notice-error {
+    background-color: #fef1f1;
+    border-color: #f00;
+    color: #a00;
+}
+
+/* Notifications de succès */
+.secuforfsql_notice-success {
+    background-color: #e1f7e1;
+    border-color: #3c763d;
+    color: #3c763d;
+}
+
+/* Informations des modules */
+.secuforfsql_module-info {
+    margin-top: 10px;
+}
+
+.secuforfsql_module-status {
+    font-weight: bold;
+}
+
+.secuforfsql_active-secuforfsql {
+    color: #5cb85c; /* Vert */
+}
+
+.secuforfsql_inactive-secuforfsql {
+    color: #d9534f; /* Rouge */
+}
+
+/* Compteur d'extensions actives */
+.secuforfsql_active-menu-count {
+    font-size: 12px; /* Augmente la taille de la police */
+    font-weight: bold; /* Met le texte en gras */
+    margin-top: 15px; /* Un peu plus d'espace au-dessus */
+    padding: 10px; /* Ajoute de l'espace autour du texte */
+    border: 1px solid #4CAF50; /* Bordure verte */
+    border-radius: 5px; /* Coins arrondis */
+    background-color: #f9f9f9; /* Couleur de fond légèrement grise */
+    color: #333; /* Couleur du texte */
+    display: inline-block; /* Permet de garder la taille du bloc à celle du contenu */
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); /* Ombre légère pour un effet de profondeur */
+    transition: background-color 0.3s ease; /* Transition douce pour le changement de couleur */
+}
+
+.secuforfsql_active-menu-count:hover {
+    background-color: #e0ffe0; /* Change la couleur de fond au survol */
+    border-color: #388E3C; /* Change la couleur de bordure au survol */
+}
+
+#secuforfsql_settings-save {
+    margin-top: 20px; /* Espace au-dessus du bouton */
+    padding: 5px 15px; /* Espace interne pour un bouton plus compact */
+    font-size: 14px; /* Taille de la police */
+    font-weight: bold; /* Met le texte en gras */
+    color: #ffffff; /* Couleur du texte */
+    background-color: #0073aa; /* Couleur de fond (bleu WordPress) */
+    border: none; /* Supprime la bordure par défaut */
+    border-radius: 3px; /* Coins arrondis pour un aspect moderne */
+    cursor: pointer; /* Change le curseur au survol */
+    transition: background-color 0.3s ease, transform 0.2s ease; /* Effets de transition */
+    display: inline-block; /* Permet de garder la taille du bouton à celle du contenu */
+    width: auto; /* Définit la largeur sur automatique pour s'adapter au contenu */
+    max-width: 200px; /* Définit une largeur maximale pour le bouton */
+}
+
+#secuforfsql_settings-save:hover {
+    background-color: #005177; /* Couleur de fond plus sombre au survol */
+    transform: scale(1.05); /* Agrandit légèrement le bouton au survol */
+}
+
+#secuforfsql_settings-save:active {
+    transform: scale(0.95); /* Réduit légèrement la taille lors du clic */
+}
+
+/* Styles pour l'en-tête */
+.secuforfsql_header {
+    text-align: center; /* Centre le texte horizontalement */
+    margin-bottom: 30px; /* Espace en bas de l'en-tête */
+    margin-top: 20px; /* Espace en haut de l'en-tête */
+}
+
+/* Titre principal */
+.secuforfsql_home_title {
+    font-size: 36px; /* Taille de police plus grande */
+    color: #0073aa;
+    margin: 0; /* Pas de marge autour */
+    font-weight: bold; /* Gras */
+    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.1); /* Ombre légère pour un effet de profondeur */
+}
+
+/* Sous-titre */
+.secuforfsql_subtitle {
+    font-size: 20px; /* Taille de police pour le sous-titre */
+    color: #555; /* Couleur plus claire pour le sous-titre */
+    margin-top: 10px; /* Espace au-dessus du sous-titre */
+    margin-bottom: 0; /* Pas de marge en bas */
+    font-style: italic; /* Italique pour le sous-titre */
+}

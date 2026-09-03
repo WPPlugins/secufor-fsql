@@ -1,0 +1,110 @@
+/* Sections principales */
+.secuforfsql_section {
+    background-color: #fff; /* Couleur de fond blanche pour les sections */
+    border: 1px solid #e1e1e1; /* Bordure grise */
+    border-radius: 5px; /* Coins arrondis */
+    padding: 20px; /* Espacement interne */
+    margin-bottom: 25px; /* Espace entre les sections */
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); /* Ombre légère */
+    margin-right: 20px; /* Espacement à droite */
+}
+
+/* Titres de section */
+.secuforfsql_section-title {
+    font-size: 24px; /* Taille du titre */
+    margin-bottom: 15px; /* Espacement sous le titre */
+    color: #2c3e50; /* Couleur du titre */
+    text-align: center; /* Centrer le texte */
+}
+
+/* Formulaires */
+.secuforfsql_inline-form {
+    display: flex; /* Utiliser flexbox pour le formulaire en ligne */
+    flex-wrap: wrap; /* Permet le retour à la ligne des éléments */
+    justify-content: space-between; /* Espacement entre les éléments */
+}
+
+/* Étiquettes et champs de formulaire */
+.secuforfsql_disconnect-label {
+    font-size: 16px; /* Taille de la police pour les étiquettes */
+    margin-right: 10px; /* Espacement à droite des étiquettes */
+}
+
+/* Champs de saisie */
+.secuforfsql_input,
+.secuforfsql_select-db-type {
+    padding: 8px; /* Espacement interne des champs */
+    border: 1px solid #ccc; /* Bordure grise pour les champs */
+    border-radius: 4px; /* Coins arrondis pour les champs */
+    width: 100%; /* Largeur pleine pour les champs */
+    box-sizing: border-box; /* Inclure padding et bordure dans la largeur */
+    margin-bottom: 10px; /* Espacement sous chaque champ */
+}
+
+/* Bouton */
+.secuforfsql_button {
+    background-color: #0073aa; /* Couleur de fond du bouton */
+    color: #ffffff; /* Couleur du texte du bouton */
+    padding: 10px 15px; /* Espacement interne du bouton */
+    border: none; /* Supprime la bordure par défaut */
+    border-radius: 3px; /* Coins arrondis pour le bouton */
+    cursor: pointer; /* Changer le curseur au survol */
+    transition: background-color 0.3s ease, transform 0.2s ease; /* Effets de transition */
+    display: inline-block; /* Permet au bouton de ne pas prendre toute la largeur */
+}
+
+/* Styles au survol pour le bouton */
+.secuforfsql_button:hover {
+    background-color: #005177; /* Couleur de fond plus sombre au survol */
+    transform: scale(1.05); /* Agrandit légèrement le bouton */
+}
+
+/* Styles pour les notifications */
+.secuforfsql_notice {
+    padding: 10px; /* Espacement interne des notifications */
+    border-left: 4px solid; /* Bordure à gauche */
+    border-radius: 3px; /* Coins arrondis */
+    margin-bottom: 15px; /* Espacement sous les notifications */
+}
+
+.secuforfsql_notice-error {
+    background-color: #fef1f1; /* Couleur de fond rouge clair */
+    border-color: #f00; /* Bordure rouge */
+    color: #a00; /* Couleur du texte */
+}
+
+.secuforfsql_notice-success {
+    background-color: #e1f7e1; /* Couleur de fond vert clair */
+    border-color: #3c763d; /* Bordure verte */
+    color: #3c763d; /* Couleur du texte */
+}
+
+/* Styles pour la liste des bases de données */
+.secuforfsql_database-list {
+    max-height: 300px; /* Hauteur maximale pour le défilement */
+    overflow-y: auto; /* Active le défilement vertical si le contenu dépasse la hauteur maximale */
+    margin-bottom: 15px; /* Espace sous chaque liste de bases de données */
+    padding: 10px; /* Espacement interne */
+    border: 1px solid #e1e1e1; /* Bordure grise */
+    border-radius: 4px; /* Coins arrondis */
+    background-color: #f9f9f9; /* Couleur de fond légèrement grise */
+    display: flex; /* Utiliser flexbox pour l'affichage */
+    flex-wrap: wrap; /* Permet le retour à la ligne des éléments */
+    gap: 10px; /* Espacement entre les carrés */
+}
+
+/* Styles pour les informations de la base de données */
+.secuforfsql_database-info {
+    font-size: 14px; /* Taille de la police plus petite */
+    background-color: #fff; /* Couleur de fond blanche pour chaque carré */
+    border: 1px solid #ccc; /* Bordure grise pour chaque carré */
+    border-radius: 4px; /* Coins arrondis pour chaque carré */
+    padding: 5px; /* Espacement interne pour chaque carré */
+    display: inline-block; /* Permet au carré de s'ajuster à la largeur du contenu */
+    box-sizing: border-box; /* Inclure padding et bordure dans la largeur */
+    /* Optionnel : ajoutez un style d'ombre pour un meilleur visuel */
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); /* Ombre légère */
+    text-align: left; /* Aligner le texte à gauche */
+    min-width: 120px; /* Largeur minimale pour les carrés */
+}
+
