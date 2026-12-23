@@ -4,7 +4,7 @@ Tags: forms, database, mysql, form entries, export
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.1
+Stable tag: 1.0.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -80,6 +80,19 @@ Service provided by Secufor: [terms of use](https://secufor.net/cgu/), [data pro
 
 == Changelog ==
 
+= 1.0.2 =
+* Multi-choice fields are stored as JSON instead of the word "Array".
+* The CSV export quotes values the standard way, so a backslash followed by a
+  quote no longer shifts the following columns.
+* When a form gains a field, the matching column is now added to the external
+  tables, instead of every following insert failing.
+* Added developer hooks so that extensions can add database types or transform
+  entries: `secuforfsql_supported_db_types`, `secuforfsql_db_type_labels`,
+  `secuforfsql_pre_test_connection`, `secuforfsql_pre_create_table`,
+  `secuforfsql_pre_insert_entry`, `secuforfsql_pre_export_tables`,
+  `secuforfsql_table_columns`, `secuforfsql_entry_values` and
+  `secuforfsql_db_form_after_fields`. They do nothing on their own.
+
 = 1.0.1 =
 * Removed the remote installation check and every option derived from it. The
   module screens and the database-connection screen are now always available,
@@ -97,6 +110,9 @@ Service provided by Secufor: [terms of use](https://secufor.net/cgu/), [data pro
 * Encrypted storage of database credentials.
 
 == Upgrade Notice ==
+
+= 1.0.2 =
+Fixes inserts after a form gains a field, and stores multi-choice fields as JSON.
 
 = 1.0.1 =
 All features are unconditionally available; no installation check is performed.

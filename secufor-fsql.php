@@ -3,7 +3,7 @@
  * Plugin Name:       Secufor FSQL
  * Plugin URI:        https://secufor.net
  * Description:       Send WordPress form submissions (Forminator, Formidable Forms, WPForms, Gravity Forms) straight to an external or internal database.
- * Version:           1.0.1
+ * Version:           1.0.2
  * Requires at least: 6.5
  * Requires PHP:      7.4
  * Author:            Secufor
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'SECUFORFSQL_VERSION', '1.0.1' );
+define( 'SECUFORFSQL_VERSION', '1.0.2' );
 define( 'SECUFORFSQL_FILE', __FILE__ );
 define( 'SECUFORFSQL_DIR', plugin_dir_path( __FILE__ ) );
 define( 'SECUFORFSQL_URL', plugin_dir_url( __FILE__ ) );

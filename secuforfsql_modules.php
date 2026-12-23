@@ -84,6 +84,145 @@ function secuforfsql_normalize_columns( $columns ) {
 }
 
 /**
+ * Turn a submitted value into the string stored in the database.
+ *
+ * Multi-choice fields arrive as arrays; casting those to string would store the
+ * literal word "Array".
+ *
+ * @param mixed $value Raw value.
+ * @return string
+ */
+function secuforfsql_stringify_value( $value ) {
+	if ( is_array( $value ) || is_object( $value ) ) {
+		return (string) wp_json_encode( $value );
+	}
+
+	if ( is_bool( $value ) ) {
+		return $value ? '1' : '0';
+	}
+
+	return null === $value ? '' : (string) $value;
+}
+
+/**
+ * List the payload columns of the table that stores a form.
+ *
+ * @param array  $table_keys  Raw field names.
+ * @param string $module_name Module identifier.
+ * @param string $table_name  Form identifier.
+ * @return array Column names, housekeeping columns excluded.
+ */
+function secuforfsql_table_columns( $table_keys, $module_name, $table_name ) {
+	$columns = array_values( secuforfsql_normalize_columns( $table_keys ) );
+
+	/**
+	 * Filters the payload columns of the table that stores a form.
+	 *
+	 * Lets an extension add columns of its own. The housekeeping columns (id,
+	 * entry_id, created_at) are always added separately and are ignored here.
+	 *
+	 * @since 1.0.2
+	 *
+	 * @param array  $columns     Column names.
+	 * @param string $module_name Module identifier.
+	 * @param string $table_name  Form identifier.
+	 */
+	$filtered = apply_filters( 'secuforfsql_table_columns', $columns, $module_name, $table_name );
+	$result   = array();
+	$seen     = array();
+
+	foreach ( (array) $filtered as $column ) {
+		$column = secuforfsql_sanitize_identifier( $column );
+		$key    = strtolower( $column );
+
+		if ( '' === $column || isset( $seen[ $key ] ) || in_array( $key, SECUFORFSQL_RESERVED_COLUMNS, true ) ) {
+			continue;
+		}
+
+		$seen[ $key ] = true;
+		$result[]     = $column;
+	}
+
+	return $result;
+}
+
+/**
+ * Build the row written for a submission.
+ *
+ * The row is built once and the same values go to every destination.
+ *
+ * @param string $table_name   Form identifier.
+ * @param array  $table_keys   Raw field names.
+ * @param array  $table_values Raw field values, in the same order.
+ * @param mixed  $entry_id     Source entry identifier.
+ * @param string $module_name  Module identifier.
+ * @return array Column => value, empty when the submission has no field.
+ */
+function secuforfsql_build_entry_values( $table_name, $table_keys, $table_values, $entry_id, $module_name ) {
+	$values = array();
+
+	foreach ( secuforfsql_normalize_columns( $table_keys ) as $index => $column ) {
+		$values[ $column ] = isset( $table_values[ $index ] ) ? secuforfsql_stringify_value( $table_values[ $index ] ) : '';
+	}
+
+	if ( empty( $values ) ) {
+		return array();
+	}
+
+	$values['entry_id']   = (string) $entry_id;
+	$values['created_at'] = current_time( 'mysql', 1 );
+
+	/**
+	 * Filters the row written for a submission, before it reaches any database.
+	 *
+	 * Applied once per submission: the filtered row is what every destination
+	 * receives, the WordPress database included. Added keys must be columns
+	 * declared through the secuforfsql_table_columns filter.
+	 *
+	 * @since 1.0.2
+	 *
+	 * @param array  $values      Column => value.
+	 * @param string $module_name Module identifier.
+	 * @param string $table_name  Form identifier.
+	 * @param mixed  $entry_id    Source entry identifier.
+	 */
+	$filtered = apply_filters( 'secuforfsql_entry_values', $values, $module_name, $table_name, $entry_id );
+
+	return is_array( $filtered ) ? $filtered : $values;
+}
+
+/**
+ * Add the columns a table is missing, so that new form fields do not make
+ * every insert fail.
+ *
+ * @param wpdb   $connection Open connection.
+ * @param string $table_name Unquoted table name.
+ * @param array  $columns    Payload column names.
+ * @return void
+ */
+function secuforfsql_add_missing_columns( $connection, $table_name, $columns ) {
+	$table = secuforfsql_escape_identifier( $table_name );
+
+	// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Schema read on a user-configured connection; the identifier is whitelisted and cannot be bound.
+	$existing = $connection->get_col( "SHOW COLUMNS FROM {$table}" );
+
+	if ( empty( $existing ) ) {
+		return;
+	}
+
+	$existing = array_map( 'strtolower', (array) $existing );
+
+	foreach ( (array) $columns as $column ) {
+		if ( in_array( strtolower( $column ), $existing, true ) ) {
+			continue;
+		}
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Adds a column for a new form field; identifiers are whitelisted and cannot be bound.
+		$connection->query( "ALTER TABLE {$table} ADD COLUMN " . secuforfsql_escape_identifier( $column ) . ' text' );
+	}
+}
+
+/**
  * Build the table name used for a given module and form.
  *
  * @param string $module_name Module identifier.
@@ -189,16 +328,41 @@ add_action( 'admin_notices', 'secuforfsql_error_notice' );
  * @return void
  */
 function secuforfsql_create_table_on_db( $table_name, $table_data, $module_name ) {
-	$columns = secuforfsql_normalize_columns( $table_data );
+	$columns  = secuforfsql_table_columns( $table_data, $module_name, $table_name );
+	$external = secuforfsql_external_table_name( $module_name, $table_name );
 
 	foreach ( secuforfsql_databases_for_module( $module_name ) as $database ) {
+		/**
+		 * Short-circuits the table creation on one destination database.
+		 *
+		 * Lets an extension handle database types this plugin does not speak.
+		 * Return true once handled, a WP_Error when handled but failed, or null
+		 * to let the plugin use its own MySQL connection.
+		 *
+		 * @since 1.0.2
+		 *
+		 * @param null|true|WP_Error $handled     Null by default.
+		 * @param array              $database    Database definition, plaintext password.
+		 * @param string             $table       Unquoted table name.
+		 * @param array              $columns     Payload column names.
+		 * @param string             $module_name Module identifier.
+		 */
+		$handled = apply_filters( 'secuforfsql_pre_create_table', null, $database, $external, $columns, $module_name );
+
+		if ( null !== $handled ) {
+			if ( is_wp_error( $handled ) ) {
+				secuforfsql_log_error( $handled->get_error_message() );
+			}
+			continue;
+		}
+
 		$connection = secuforfsql_connect_to_db_module( $database );
 
 		if ( ! $connection instanceof wpdb ) {
 			continue;
 		}
 
-		$table       = secuforfsql_escape_identifier( secuforfsql_external_table_name( $module_name, $table_name ) );
+		$table       = secuforfsql_escape_identifier( $external );
 		$columns_sql = '`id` bigint(20) unsigned NOT NULL AUTO_INCREMENT, `entry_id` varchar(255) DEFAULT NULL';
 
 		foreach ( $columns as $column ) {
@@ -211,6 +375,8 @@ function secuforfsql_create_table_on_db( $table_name, $table_data, $module_name 
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Schema statement on a user-configured external connection; identifiers are whitelisted by secuforfsql_escape_identifier() and cannot be bound. dbDelta() does not accept a custom wpdb instance.
 		$connection->query( $sql );
+
+		secuforfsql_add_missing_columns( $connection, $external, $columns );
 	}
 
 	if ( secuforfsql_use_standard_db() ) {
@@ -229,28 +395,43 @@ function secuforfsql_create_table_on_db( $table_name, $table_data, $module_name 
  * @return void
  */
 function secuforfsql_insert_data_on_db( $table_name, $table_keys, $table_values, $entry_id, $module_name ) {
-	$columns = secuforfsql_normalize_columns( $table_keys );
-	$values  = array();
-
-	foreach ( $columns as $index => $column ) {
-		$values[ $column ] = isset( $table_values[ $index ] ) ? (string) $table_values[ $index ] : '';
-	}
+	$values = secuforfsql_build_entry_values( $table_name, $table_keys, $table_values, $entry_id, $module_name );
 
 	if ( empty( $values ) ) {
 		return;
 	}
 
-	$values['entry_id']   = (string) $entry_id;
-	$values['created_at'] = current_time( 'mysql', 1 );
+	$table = secuforfsql_external_table_name( $module_name, $table_name );
 
 	foreach ( secuforfsql_databases_for_module( $module_name ) as $database ) {
+		/**
+		 * Short-circuits the insert of a submission on one destination database.
+		 *
+		 * Return true once handled, a WP_Error when handled but failed, or null
+		 * to let the plugin use its own MySQL connection.
+		 *
+		 * @since 1.0.2
+		 *
+		 * @param null|true|WP_Error $handled     Null by default.
+		 * @param array              $database    Database definition, plaintext password.
+		 * @param string             $table       Unquoted table name.
+		 * @param array              $values      Column => value.
+		 * @param string             $module_name Module identifier.
+		 */
+		$handled = apply_filters( 'secuforfsql_pre_insert_entry', null, $database, $table, $values, $module_name );
+
+		if ( null !== $handled ) {
+			if ( is_wp_error( $handled ) ) {
+				secuforfsql_log_error( $handled->get_error_message() );
+			}
+			continue;
+		}
+
 		$connection = secuforfsql_connect_to_db_module( $database );
 
 		if ( ! $connection instanceof wpdb ) {
 			continue;
 		}
-
-		$table = secuforfsql_external_table_name( $module_name, $table_name );
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Write to a user-configured external connection; wpdb::insert() prepares the values.
 		if ( false === $connection->insert( $table, $values ) ) {
@@ -266,7 +447,7 @@ function secuforfsql_insert_data_on_db( $table_name, $table_keys, $table_values,
 	}
 
 	if ( secuforfsql_use_standard_db() ) {
-		secuforfsql_insert_data_on_standard_db( $table_name, $table_keys, $table_values, $entry_id, $module_name );
+		secuforfsql_insert_values_on_standard_db( $table_name, $values, $module_name );
 	}
 }
 
@@ -287,7 +468,7 @@ function secuforfsql_create_table_on_standard_db( $table_name, $table_data, $mod
 	require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 
 	$table   = secuforfsql_standard_table_name( $module_name, $table_name );
-	$columns = secuforfsql_normalize_columns( $table_data );
+	$columns = secuforfsql_table_columns( $table_data, $module_name, $table_name );
 
 	// dbDelta() parses one column definition per line and expects two spaces
 	// before the primary key parenthesis.
@@ -318,22 +499,28 @@ function secuforfsql_create_table_on_standard_db( $table_name, $table_data, $mod
  * @return void
  */
 function secuforfsql_insert_data_on_standard_db( $table_name, $table_keys, $table_values, $entry_id, $module_name ) {
+	$values = secuforfsql_build_entry_values( $table_name, $table_keys, $table_values, $entry_id, $module_name );
+
+	if ( ! empty( $values ) ) {
+		secuforfsql_insert_values_on_standard_db( $table_name, $values, $module_name );
+	}
+}
+
+/**
+ * Insert an already built row inside the WordPress database.
+ *
+ * @param string $table_name  Form identifier.
+ * @param array  $values      Column => value, as built by secuforfsql_build_entry_values().
+ * @param string $module_name Module identifier.
+ * @return void
+ */
+function secuforfsql_insert_values_on_standard_db( $table_name, $values, $module_name ) {
 	global $wpdb;
 
-	$table   = secuforfsql_standard_table_name( $module_name, $table_name );
-	$columns = secuforfsql_normalize_columns( $table_keys );
-
-	$data = array(
-		'entry_id'   => (string) $entry_id,
-		'created_at' => current_time( 'mysql', 1 ),
-	);
-
-	foreach ( $columns as $index => $column ) {
-		$data[ $column ] = isset( $table_values[ $index ] ) ? (string) $table_values[ $index ] : '';
-	}
+	$table = secuforfsql_standard_table_name( $module_name, $table_name );
 
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom plugin table; wpdb::insert() prepares the values and there is no cache to invalidate.
-	if ( false === $wpdb->insert( $table, $data ) ) {
+	if ( false === $wpdb->insert( $table, $values ) ) {
 		secuforfsql_log_error(
 			sprintf(
 				/* translators: 1: table name, 2: database error message. */

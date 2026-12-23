@@ -12,12 +12,44 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Database engines the plugin can talk to.
  *
- * Only MySQL is supported today because the plugin routes queries through wpdb.
+ * The plugin itself speaks MySQL only, because it routes queries through wpdb.
  *
- * @return array
+ * @return array Engine identifiers.
  */
 function secuforfsql_supported_db_types() {
-	return array( 'mysql' );
+	/**
+	 * Filters the database engines offered on the connection screen.
+	 *
+	 * An extension adding an engine must also handle it through the
+	 * secuforfsql_pre_test_connection, secuforfsql_pre_create_table,
+	 * secuforfsql_pre_insert_entry and secuforfsql_pre_export_tables filters.
+	 *
+	 * @since 1.0.2
+	 *
+	 * @param array $types Engine identifiers.
+	 */
+	$types = apply_filters( 'secuforfsql_supported_db_types', array( 'mysql' ) );
+
+	return array_values( array_unique( array_map( 'sanitize_key', (array) $types ) ) );
+}
+
+/**
+ * Human-readable name of a database engine.
+ *
+ * @param string $type Engine identifier.
+ * @return string
+ */
+function secuforfsql_db_type_label( $type ) {
+	/**
+	 * Filters the display names of the database engines.
+	 *
+	 * @since 1.0.2
+	 *
+	 * @param array $labels Engine identifier => display name.
+	 */
+	$labels = (array) apply_filters( 'secuforfsql_db_type_labels', array( 'mysql' => 'MySQL / MariaDB' ) );
+
+	return isset( $labels[ $type ] ) ? (string) $labels[ $type ] : (string) $type;
 }
 
 /**
@@ -32,42 +64,59 @@ function secuforfsql_supported_db_types() {
  */
 function secuforfsql_db_connect( $server, $user, $password, $database, $db_type = 'mysql' ) {
 	if ( ! in_array( $db_type, secuforfsql_supported_db_types(), true ) ) {
-		return __( 'Only MySQL databases are supported at the moment.', 'secufor-fsql' );
+		return __( 'This database type is not supported.', 'secufor-fsql' );
 	}
 
 	if ( '' === $server || '' === $database ) {
 		return __( 'The server and database name are both required.', 'secufor-fsql' );
 	}
 
-	$connection = secuforfsql_open_connection(
-		array(
-			'server'   => $server,
-			'user'     => $user,
-			'password' => $password,
-			'database' => $database,
-			'dbType'   => $db_type,
-		)
-	);
-
-	if ( ! $connection instanceof wpdb ) {
-		return __( 'Could not connect to the database with these credentials.', 'secufor-fsql' );
-	}
-
-	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Connectivity probe on a user-supplied external connection; there is nothing to cache.
-	$probe = $connection->get_results( 'SHOW TABLES', ARRAY_A );
-
-	if ( is_null( $probe ) ) {
-		return __( 'Connected, but the table list could not be read. Check the user privileges.', 'secufor-fsql' );
-	}
-
-	$databases   = secuforfsql_get_databases();
-	$databases[] = array(
+	$definition = array(
 		'server'   => $server,
 		'user'     => $user,
 		'password' => $password,
 		'database' => $database,
 		'dbType'   => $db_type,
 	);
+
+	/**
+	 * Short-circuits the connection test of a database being added.
+	 *
+	 * Return an empty string when the connection works, an error message when
+	 * it does not, or null to let the plugin test a MySQL connection itself.
+	 *
+	 * @since 1.0.2
+	 *
+	 * @param null|string|WP_Error $result Null by default.
+	 * @param array       $definition Database definition, plaintext password.
+	 */
+	$pre = apply_filters( 'secuforfsql_pre_test_connection', null, $definition );
+
+	if ( is_wp_error( $pre ) ) {
+		return $pre->get_error_message();
+	}
+
+	if ( null !== $pre ) {
+		if ( '' !== (string) $pre ) {
+			return (string) $pre;
+		}
+	} else {
+		$connection = secuforfsql_open_connection( $definition );
+
+		if ( ! $connection instanceof wpdb ) {
+			return __( 'Could not connect to the database with these credentials.', 'secufor-fsql' );
+		}
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Connectivity probe on a user-supplied external connection; there is nothing to cache.
+		$probe = $connection->get_results( 'SHOW TABLES', ARRAY_A );
+
+		if ( is_null( $probe ) ) {
+			return __( 'Connected, but the table list could not be read. Check the user privileges.', 'secufor-fsql' );
+		}
+	}
+
+	$databases   = secuforfsql_get_databases();
+	$databases[] = $definition;
 
 	secuforfsql_save_databases( $databases );
 
@@ -81,6 +130,23 @@ function secuforfsql_db_connect( $server, $user, $password, $database, $db_type 
  * @return array Rows keyed by table name.
  */
 function secuforfsql_export_tables_from_db( $database ) {
+	/**
+	 * Short-circuits the export of a database.
+	 *
+	 * Return the rows keyed by table name, or null to let the plugin read a
+	 * MySQL database itself.
+	 *
+	 * @since 1.0.2
+	 *
+	 * @param null|array $tables   Null by default.
+	 * @param array      $database Database definition, plaintext password.
+	 */
+	$pre = apply_filters( 'secuforfsql_pre_export_tables', null, $database );
+
+	if ( is_array( $pre ) ) {
+		return $pre;
+	}
+
 	$connection = secuforfsql_connect_to_db_module( $database );
 
 	if ( ! $connection instanceof wpdb ) {
@@ -131,17 +197,19 @@ function secuforfsql_export_db_csv( $database ) {
 
 	// phpcs:disable WordPress.WP.AlternativeFunctions -- Writing to the response body opened above, not to the filesystem.
 	foreach ( $tables as $table_name => $rows ) {
-		fputcsv( $output, array( '# table', $table_name ) );
+		// Empty escape character: values are quoted the RFC 4180 way only, so that
+		// a backslash followed by a quote cannot unbalance the file.
+		fputcsv( $output, array( '# table', $table_name ), ',', '"', '' );
 
 		if ( empty( $rows ) ) {
 			fwrite( $output, "\n" );
 			continue;
 		}
 
-		fputcsv( $output, array_keys( $rows[0] ) );
+		fputcsv( $output, array_keys( $rows[0] ), ',', '"', '' );
 
 		foreach ( $rows as $row ) {
-			fputcsv( $output, array_map( 'strval', $row ) );
+			fputcsv( $output, array_map( 'strval', $row ), ',', '"', '' );
 		}
 
 		fwrite( $output, "\n" );
@@ -213,7 +281,8 @@ function secuforfsql_post_connect() {
 	$error = secuforfsql_db_connect( $server, $user, $password, $database, $db_type );
 
 	if ( '' !== $error ) {
-		add_settings_error( 'secuforfsql', 'secuforfsql_connect_failed', $error, 'error' );
+		// The message may carry a database driver error: settings_errors() does not escape it.
+		add_settings_error( 'secuforfsql', 'secuforfsql_connect_failed', esc_html( $error ), 'error' );
 		return;
 	}
 
@@ -303,7 +372,7 @@ function secuforfsql_db_connect_menu() {
 							<p><strong><?php esc_html_e( 'Server:', 'secufor-fsql' ); ?></strong> <?php echo esc_html( $database['server'] ); ?></p>
 							<p><strong><?php esc_html_e( 'User:', 'secufor-fsql' ); ?></strong> <?php echo esc_html( $database['user'] ); ?></p>
 							<p><strong><?php esc_html_e( 'Database:', 'secufor-fsql' ); ?></strong> <?php echo esc_html( $database['database'] ); ?></p>
-							<p><strong><?php esc_html_e( 'Type:', 'secufor-fsql' ); ?></strong> <?php echo esc_html( $database['dbType'] ); ?></p>
+							<p><strong><?php esc_html_e( 'Type:', 'secufor-fsql' ); ?></strong> <?php echo esc_html( secuforfsql_db_type_label( $database['dbType'] ) ); ?></p>
 							<form method="post">
 								<?php wp_nonce_field( 'secuforfsql_form_action', 'secuforfsql_nonce' ); ?>
 								<input type="hidden" name="secuforfsql_db_index" value="<?php echo esc_attr( $index ); ?>" />
@@ -325,7 +394,7 @@ function secuforfsql_db_connect_menu() {
 					<label for="db_type"><?php esc_html_e( 'Database type:', 'secufor-fsql' ); ?></label>
 					<select name="db_type" id="db_type" class="secuforfsql_select-db-type">
 						<?php foreach ( secuforfsql_supported_db_types() as $type ) : ?>
-							<option value="<?php echo esc_attr( $type ); ?>"><?php echo esc_html( $type ); ?></option>
+							<option value="<?php echo esc_attr( $type ); ?>"><?php echo esc_html( secuforfsql_db_type_label( $type ) ); ?></option>
 						<?php endforeach; ?>
 					</select>
 				</p>
@@ -333,6 +402,14 @@ function secuforfsql_db_connect_menu() {
 				<p><label for="user"><?php esc_html_e( 'User:', 'secufor-fsql' ); ?></label><input type="text" name="user" id="user" class="secuforfsql_input" autocomplete="off" /></p>
 				<p><label for="password"><?php esc_html_e( 'Password:', 'secufor-fsql' ); ?></label><input type="password" name="password" id="password" class="secuforfsql_input" autocomplete="new-password" /></p>
 				<p><label for="database"><?php esc_html_e( 'Database:', 'secufor-fsql' ); ?></label><input type="text" name="database" id="database" class="secuforfsql_input" required /></p>
+				<?php
+				/**
+				 * Fires after the fields of the "Add a database" form.
+				 *
+				 * @since 1.0.2
+				 */
+				do_action( 'secuforfsql_db_form_after_fields' );
+				?>
 			</div>
 			<p><input type="submit" name="secuforfsql_submit_form" value="<?php esc_attr_e( 'Connect', 'secufor-fsql' ); ?>" class="button button-primary secuforfsql_button" /></p>
 		</form>
